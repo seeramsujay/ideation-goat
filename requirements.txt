@@ -60,7 +60,7 @@ cryptography==50.0.0
     # via pyjwt
 durationpy==0.10
     # via kubernetes
-filelock==3.30.2
+filelock==4.3.0
     # via huggingface-hub
 flatbuffers==25.12.19
     # via onnxruntime
