@@ -294,6 +294,32 @@ class TestIdeationGoatServer(unittest.TestCase):
             self.assertEqual(result["status"], "error")
             self.assertIn("Security Violation", result["message"])
 
+    def test_scaffolder_rejects_sibling_sharing_root_prefix(self):
+        """A directory next to the root whose name starts with the root's name is outside the root."""
+        from scaffolder import ProjectScaffolder, ScaffoldSecurityError
+
+        with self.assertRaises(ScaffoldSecurityError):
+            ProjectScaffolder.validate_path(Path("/srv/workspace-other"), Path("/srv/workspace"))
+        ProjectScaffolder.validate_path(Path("/srv/workspace/sub"), Path("/srv/workspace"))
+
+    def test_scaffolder_keeps_existing_files_and_writes_valid_python(self):
+        from scaffolder import ProjectScaffolder
+
+        payload = {"paradigm_name": 'A """ B', "mathematical_grafting_formula": r"\xi + \upsilon"}
+        with TemporaryDirectory(dir="./") as temp_dir:
+            result = ProjectScaffolder().scaffold({"synthesis_payload": payload}, temp_dir)
+            self.assertEqual(result["status"], "success")
+            source = (Path(temp_dir) / "math_engine.py").read_text(encoding="utf-8")
+            compile(source, "math_engine.py", "exec")
+
+        with TemporaryDirectory(dir="./") as temp_dir:
+            readme = Path(temp_dir) / "README.md"
+            readme.write_text("my notes", encoding="utf-8")
+            result = ProjectScaffolder().scaffold({"synthesis_payload": payload}, temp_dir)
+            self.assertEqual(result["status"], "error")
+            self.assertEqual(readme.read_text(encoding="utf-8"), "my notes")
+            self.assertEqual(os.listdir(temp_dir), ["README.md"])
+
     @patch("urllib.request.urlopen")
     def test_metaphor_canvas_resource(self, mock_urlopen):
         """

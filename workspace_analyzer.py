@@ -24,7 +24,7 @@ class WorkspaceAnalyzer:
         """
         target = Path(path_str).resolve()
         root = settings.WORKSPACE_ROOT.resolve()
-        if not str(target).startswith(str(root)):
+        if not target.is_relative_to(root):
             raise PermissionError(f"Security Violation: Scanned path '{target}' is outside the allowed root '{root}'.")
         return target
 

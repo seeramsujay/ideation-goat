@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "chromadb>=1.5.9",
-    "mcp>=1.28.1",
+    "mcp>=1.28.1,<2",
     "pygithub>=2.9.1",
     "python-dotenv>=1.2.2",
     "streamlit>=1.59.2",
