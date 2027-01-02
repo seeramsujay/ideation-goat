@@ -1,3 +1,5 @@
+from html import escape
+
 import chromadb
 import streamlit as st
 from chromadb.utils import embedding_functions
@@ -274,21 +276,21 @@ else:
                     else:
                         stars_str = str(repo_stars)
 
-                    # Card structure
+                    # Card structure (README text and metadata come from GitHub: escape them)
                     st.markdown(
                         f"""
                     <div class="repo-card">
                         <div class="repo-header">
                             <div class="repo-title">
-                                <a href="{repo_url}" target="_blank">{repo_name}</a>
+                                <a href="{escape(repo_url)}" target="_blank">{escape(repo_name)}</a>
                             </div>
                             <div class="badge-container">
-                                <span class="badge badge-lang">{repo_lang}</span>
+                                <span class="badge badge-lang">{escape(repo_lang)}</span>
                                 <span class="badge badge-stars">⭐ {stars_str} stars</span>
                             </div>
                         </div>
                         <div class="repo-match-label">Matched Context:</div>
-                        <div class="repo-match-chunk">{matched_text}</div>
+                        <div class="repo-match-chunk">{escape(matched_text)}</div>
                     </div>
                     """,
                         unsafe_allow_html=True,

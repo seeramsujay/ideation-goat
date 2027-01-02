@@ -20,6 +20,8 @@ class ProjectScaffolder:
     and generates standard code boilerplates in the workspace.
     """
 
+    DOCKER_FILES = ["Dockerfile", "docker-compose.yml", ".env.example"]
+
     @staticmethod
     def validate_path(target_path: Path, root_path: Path = settings.WORKSPACE_ROOT) -> Path:
         """
@@ -29,12 +31,19 @@ class ProjectScaffolder:
         resolved_root = root_path.resolve()
 
         # Verify that the target is a subdirectory of the allowed root
-        if not str(resolved_target).startswith(str(resolved_root)):
+        if not resolved_target.is_relative_to(resolved_root):
             raise ScaffoldSecurityError(
                 f"Security Violation: Target path '{resolved_target}' "
                 f"is outside the allowed workspace root '{resolved_root}'."
             )
         return resolved_target
+
+    @staticmethod
+    def refuse_overwrite(directory: Path, filenames: list) -> None:
+        """Raises if a file to be generated already exists, so that user files are never replaced."""
+        existing = [name for name in filenames if (directory / name).exists()]
+        if existing:
+            raise FileExistsError(f"Refusing to overwrite existing files in '{directory}': {', '.join(existing)}")
 
     def scaffold(self, synthesis_output: Dict[str, Any], project_directory: str) -> Dict[str, Any]:
         """
@@ -59,8 +68,17 @@ class ProjectScaffolder:
 
         tradeoffs_md = "\n".join([f"* **Risk:** {t}" for t in tradeoffs])
 
+        # Model text goes into Python docstrings: LaTeX such as \xi or \upsilon is an invalid escape there,
+        # and a triple quote would end the docstring.
+        doc_name, doc_formula = (
+            str(text).replace("\\", "\\\\").replace('"""', "'''") for text in (p_name, math_formula)
+        )
+
         written_files = []
         try:
+            self.refuse_overwrite(validated_dir, ["README.md", "math_engine.py", "state_buffer.py", "requirements.txt"])
+            self.refuse_overwrite(validated_dir, self.DOCKER_FILES)
+
             # 1. Write README.md
             readme_path = validated_dir / "README.md"
             with open(readme_path, "w", encoding="utf-8") as f:
@@ -87,8 +105,8 @@ $${math_formula}$$
             engine_path = validated_dir / "math_engine.py"
             with open(engine_path, "w", encoding="utf-8") as f:
                 f.write(f'''"""
-Mathematical Engine for {p_name}
-Formula: {math_formula}
+Mathematical Engine for {doc_name}
+Formula: {doc_formula}
 """
 import math
 import logging
@@ -99,7 +117,7 @@ logger = logging.getLogger("MathEngine")
 def calculate_graft_metrics(v_a: list, v_b: list, delta_t: float, gamma: float = 0.95) -> float:
     """
     Computes convergence/decay across distinct domain spaces.
-    LaTeX Formula: {math_formula}
+    LaTeX Formula: {doc_formula}
     """
     logger.info("Initializing convergence calculations.")
     try:
@@ -117,7 +135,7 @@ def calculate_graft_metrics(v_a: list, v_b: list, delta_t: float, gamma: float =
             buffer_path = validated_dir / "state_buffer.py"
             with open(buffer_path, "w", encoding="utf-8") as f:
                 f.write(f'''"""
-State Buffer & Eviction Registry for {p_name}
+State Buffer & Eviction Registry for {doc_name}
 """
 import time
 from typing import Dict, Any, Optional
@@ -299,6 +317,7 @@ API_KEY=your_sandbox_api_key_goes_here
 """
 
         # Write files
+        self.refuse_overwrite(validated_dir, self.DOCKER_FILES)
         with open(validated_dir / "Dockerfile", "w", encoding="utf-8") as f:
             f.write(dockerfile_content)
         with open(validated_dir / "docker-compose.yml", "w", encoding="utf-8") as f:
@@ -306,4 +325,4 @@ API_KEY=your_sandbox_api_key_goes_here
         with open(validated_dir / ".env.example", "w", encoding="utf-8") as f:
             f.write(env_content)
 
-        return ["Dockerfile", "docker-compose.yml", ".env.example"]
+        return list(self.DOCKER_FILES)
